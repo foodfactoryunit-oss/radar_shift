@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Shift: Misi 1 Memimpin dengan Empati</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --ink:#17153b; --muted:#55537a; --canvas:#f6f7ff; --card:#ffffff;
+    --lime:#c6f432; --coral:#ff6b4a; --cobalt:#3652ff; --violet:#8b5cf6;
+    --ok:#0f8a4b; --bad:#c7361b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
+    font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    color:var(--ink); line-height:1.5; background-color:var(--canvas);
+    background-image:radial-gradient(circle at 8% 4%,rgba(198,244,50,.45),transparent 30%),
+      radial-gradient(circle at 94% 12%,rgba(139,92,246,.20),transparent 32%),
+      radial-gradient(circle at 80% 96%,rgba(255,107,74,.18),transparent 34%);
+    background-attachment:fixed;
+  }
+  .hidden{display:none!important}
+  main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:2.5px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink);padding:18px}
+  .lime{background:var(--lime)} .cobalt{background:var(--cobalt);color:#fff} .violet{background:#ede7ff} .coral{background:#ffe3dc}
+  .title{font-weight:900;letter-spacing:-.02em;line-height:1.1;margin:0}
+  .eyebrow{font-size:.75rem;font-weight:800;margin:0 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:3px 11px;font-size:.78rem;font-weight:800;background:#fff;color:var(--ink)}
+  button{font-family:inherit;cursor:pointer}
+  button.btn{border:2.5px solid var(--ink);border-radius:14px;padding:10px 18px;font-weight:900;background-color:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+  button.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+  button.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+  button.btn.primary{background-color:var(--cobalt);color:#fff}
+  button.btn.go{background-color:var(--lime)}
+  button.btn:disabled{background-color:#e4e4ee;color:#6d6c87;cursor:not-allowed;box-shadow:none}
+  button.btn.small{padding:6px 11px;font-size:.8rem;border-radius:12px}
+  button.btn.off{background-color:#e4e4ee}
+  :focus-visible{outline:4px solid var(--violet);outline-offset:2px}
+
+  header{width:100%;max-width:1080px;margin:0 auto;padding:12px 16px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .brand{font-weight:900;font-size:1.05rem}
+  .audio{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .audio input{width:80px;accent-color:var(--cobalt)}
+  .who{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+  .who .chip{max-width:100%;overflow-wrap:anywhere}
+
+  label{display:block;font-weight:800;margin:12px 0 4px}
+  input[type=text]{width:100%;border:2.5px solid var(--ink);border-radius:14px;padding:12px 14px;font:inherit;background:#fff;color:var(--ink)}
+  .hint{font-size:.8rem;color:var(--muted);margin:4px 0 0;min-height:1.2em}
+  .hint.err{color:var(--bad);font-weight:700}
+
+  .gate{display:grid;gap:18px}
+  .hud{display:grid;gap:14px;grid-template-columns:1fr}
+  .play{display:grid;gap:18px;grid-template-columns:1fr;margin-top:18px}
+  @media(min-width:860px){
+    .gate{grid-template-columns:1.15fr .85fr;align-items:start}
+    .hud{grid-template-columns:1.4fr 1fr}
+    .play{grid-template-columns:.85fr 1.15fr;align-items:start}
+  }
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .step{border:2px solid var(--ink);border-radius:12px;padding:6px 4px;text-align:center;font-size:.72rem;font-weight:800;background:#fff}
+  .step.now{background:var(--violet);color:#fff;transform:translateY(-3px)}
+  .step.done{background:var(--lime)}
+  .meter{margin-top:8px}
+  .meter-head{display:flex;justify-content:space-between;font-size:.78rem;font-weight:800}
+  .bar{height:13px;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+  .bar i{display:block;height:100%;transition:width .6s ease}
+
+  .radar{width:92px;height:92px;border-radius:50%;border:2.5px solid var(--ink);flex:none;position:relative;overflow:hidden;background:repeating-radial-gradient(circle,#fff 0 13px,#dfe3ff 13px 15px)}
+  .radar::before{content:"";position:absolute;inset:0;background:conic-gradient(rgba(54,82,255,.55),transparent 25%);animation:spin 3s linear infinite}
+  .radar span{position:absolute;inset:0;display:grid;place-items:center;font-size:2.2rem}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .bubble{background:#fff;color:var(--ink);border:2.5px solid var(--ink);border-radius:18px 18px 18px 4px;padding:12px 14px;font-weight:700;margin:12px 0 0}
+
+  button.signal{width:100%;text-align:left;border:2px dashed var(--ink);border-radius:14px;padding:10px 12px;background-color:#fff;color:var(--ink);margin-top:8px}
+  button.signal.seen{border-style:solid;background-color:#f3ffd1}
+  button.opt{width:100%;display:flex;gap:12px;text-align:left;align-items:flex-start;border:2.5px solid var(--ink);border-radius:16px;padding:12px 14px;background-color:#fff;color:var(--ink);margin-top:10px;transition:transform .12s,background-color .12s}
+  button.opt:hover:not(:disabled){transform:translateX(4px);background-color:#eef0ff}
+  button.opt:disabled{cursor:not-allowed}
+  button.opt.locked{opacity:.45}
+  button.opt.wrong{background-color:#ffe3dc;border-color:var(--bad)}
+  button.opt.right{background-color:var(--lime)}
+  .key{flex:none;width:28px;height:28px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.85rem}
+
+  .overlay{position:fixed;inset:0;background:rgba(23,21,59,.55);display:grid;place-items:center;padding:14px;z-index:50}
+  .modal{width:100%;max-width:580px;max-height:90vh;max-height:90dvh;overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);animation:pop .28s cubic-bezier(.2,1.5,.4,1)}
+  .modal-head{padding:16px 20px;border-bottom:3px solid var(--ink)}
+  .modal-body{padding:6px 20px 20px}
+  .modal h3{font-size:.85rem;font-weight:900;margin:14px 0 2px}
+  .modal p{margin:0}
+  @keyframes pop{from{transform:scale(.85) translateY(20px);opacity:0}}
+  .shake{animation:shake .4s}
+  @keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+
+  .cert{border-style:double;border-width:8px;text-align:center}
+  .cert .name{font-size:clamp(1.6rem,6vw,2.6rem);font-weight:900;color:var(--cobalt);overflow-wrap:anywhere;margin:4px 0}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+  .stat{border:2px solid var(--ink);border-radius:14px;padding:10px}
+  .stat b{display:block;font-size:1.5rem}
+  .confetti{position:fixed;top:-12px;width:10px;height:16px;z-index:60;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+  footer{position:sticky;bottom:0;z-index:20;text-align:center;padding:9px 12px;background:var(--ink);color:#fff;font-size:.8rem;font-weight:800}
+  @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+  @media print{
+    header,footer .x,.no-print,.confetti{display:none!important}
+    body{background:#fff;min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .card{box-shadow:none}
+    footer{position:static;background:#fff;color:#000}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">📡 Radar Shift · Mode Penjaga Gerbang</div>
+  <div class="audio">
+    <button type="button" class="btn small off" id="bgmBtn" aria-pressed="false">🎵 Musik: MATI</button>
+    <input type="range" id="vol" min="0" max="100" value="45" aria-label="Volume musik">
+    <button type="button" class="btn small go" id="sfxBtn" aria-pressed="true">🔊 Efek Suara: AKTIF</button>
+  </div>
+  <div class="who hidden" id="who">
+    <span class="chip">👤 <span id="hudName"></span></span>
+    <span class="chip">⭐ <span id="hudScore">0</span> poin</span>
+  </div>
+</header>
+
+<main>
+  <!-- GERBANG -->
+  <section id="gate" class="gate">
+    <div class="card cobalt">
+      <span class="chip">Sr. Clerk</span>
+      <h1 class="title text-4xl md:text-5xl mt-4">Misi 1: Memimpin dengan Empati</h1>
+      <p class="mt-3">Shift 2 lagi panas. Target lini mepet, armada menunggu, dan salah satu anggota timmu mulai defensif. Baca sinyalnya, pilih responsmu, dan bawa dia kembali merasa aman.</p>
+      <div class="grid grid-cols-3 gap-2 mt-5">
+        <div class="chip justify-center">👂 Dengar</div>
+        <div class="chip justify-center">❓ Klarifikasi</div>
+        <div class="chip justify-center">🔁 Ringkas</div>
+      </div>
+      <p class="mt-4 text-sm"><b>Aturan gerbang:</b> ada 4 titik keputusan. Respons yang kurang tepat akan mengunci tombol Lanjut sampai kamu menemukan respons yang tepat.</p>
+    </div>
+    <form class="card" id="loginForm" novalidate>
+      <h2 class="title text-2xl">Gerbang Misi 🚪</h2>
+      <label for="nama">Nama Lengkap</label>
+      <input type="text" id="nama" maxlength="60" autocomplete="name" placeholder="Contoh: Siti Rahmawati">
+      <p class="hint" id="namaHint">Wajib diisi, minimal 2 huruf.</p>
+      <button type="submit" class="btn primary w-full mt-3" id="startBtn" disabled>Mulai Misi 🚀</button>
+    </form>
+  </section>
+
+  <!-- PERMAINAN -->
+  <section id="game" class="hidden">
+    <div class="hud">
+      <div class="card">
+        <p class="eyebrow">Alur shift</p>
+        <div class="steps" id="steps"></div>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Cek Denyut Lapangan</p>
+        <div id="meters"></div>
+      </div>
+    </div>
+
+    <div class="play">
+      <div class="card violet">
+        <div class="flex items-center gap-3">
+          <div class="radar" aria-hidden="true"><span id="face"></span></div>
+          <div>
+            <span class="chip" id="clock"></span>
+            <h2 class="title text-xl mt-2" id="stageTitle" tabindex="-1"></h2>
+          </div>
+        </div>
+        <p class="mt-3" id="scene"></p>
+        <p class="bubble" id="quote"></p>
+        <p class="eyebrow mt-4">📡 Cek Sinyal: ketuk 3 sinyal untuk membuka pilihan respons</p>
+        <div id="signals"></div>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow" id="flowTag"></p>
+        <h3 class="title text-xl" id="question"></h3>
+        <p class="hint" id="lockNote" aria-live="polite"></p>
+        <div id="options"></div>
+        <button type="button" class="btn go w-full mt-5" id="nextBtn" disabled></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERTIFIKAT -->
+  <section id="result" class="hidden">
+    <div class="card cert">
+      <p class="eyebrow">SERTIFIKAT MISI</p>
+      <h2 class="title text-3xl" tabindex="-1" id="certTitle">Misi 1 Selesai 🎉</h2>
+      <p class="mt-3">Diberikan kepada</p>
+      <p class="name" id="certName"></p>
+      <p>Peran pelatihan: Sr. Clerk</p>
+      <p class="mt-2">telah menyelesaikan <b>Memimpin dengan Empati</b> (Kematangan Sosio-Emosional &amp; Empati), tahap Penerapan (C3).</p>
+      <div class="stats">
+        <div class="stat lime"><b id="stScore"></b>poin dari 100</div>
+        <div class="stat violet"><b id="stFirst"></b>tepat sekali coba</div>
+        <div class="stat coral"><b id="stRetry"></b>kali coba ulang</div>
+      </div>
+      <p class="chip lime" id="badge"></p>
+      <p class="mt-3 text-sm" id="certDate"></p>
+    </div>
+    <div class="card mt-5">
+      <h3 class="title text-xl">Bekal untuk shift berikutnya</h3>
+      <ul class="mt-3 space-y-2">
+        <li>😌 <b>Atur diri dulu.</b> Jeda sejenak agar wajah dan nada tidak bicara lebih dulu.</li>
+        <li>🤝 <b>Empati, bukan larut.</b> Akui perasaannya, lalu bantu cari langkah.</li>
+        <li>👂 <b>Dengar lalu klarifikasi.</b> Tanya terbuka soal proses, bukan mencari siapa yang salah.</li>
+        <li>🔁 <b>Ringkas ulang.</b> Sebut masalah, kesepakatan, siapa, kapan, lalu cek pemahaman.</li>
+      </ul>
+    </div>
+    <div class="flex flex-wrap gap-3 justify-center mt-5 no-print">
+      <button type="button" class="btn primary" id="printBtn">🖨️ Cetak / Simpan PDF</button>
+      <button type="button" class="btn go" id="replayBtn">🔄 Ulangi Misi</button>
+      <button type="button" class="btn" id="newUserBtn">👥 Ganti Peserta</button>
+    </div>
+  </section>
+</main>
+
+<div class="overlay hidden" id="overlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-head" id="mHead"><h2 class="title text-2xl" id="mTitle"></h2></div>
+    <div class="modal-body">
+      <div id="mBody"></div>
+      <button type="button" class="btn w-full mt-5" id="mBtn"></button>
+    </div>
+  </div>
+</div>
+
+<footer>Education &amp; Training Department - Food Beverage Industry</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ================= AUDIO (Web Audio API) ================= */
+const Sound = (() => {
+  let ctx, bgmGain, sfxGain, noise, timer = null, step = 0, nextTime = 0;
+  let sfxOn = true, volume = 0.45;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function init() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    if (!ctx) {
+      ctx = new AC();
+      bgmGain = ctx.createGain(); bgmGain.gain.value = 0;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200;
+      bgmGain.connect(lp); lp.connect(ctx.destination);
+      sfxGain = ctx.createGain(); sfxGain.gain.value = 0.7; sfxGain.connect(ctx.destination);
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return true;
+  }
+
+  function tone(freq, t, dur, type, vol, out, slideTo) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function hiss(t, dur, freq, vol, out) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; f.type = "highpass"; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + dur + 0.02);
+  }
+
+  // Lo-fi: Fmaj7 - Em7 - Dm7 - Cmaj7, 84 BPM, swing ringan
+  const chords = [[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
+  const melody = [72,null,null,76,null,74,null,null,71,null,null,null,69,null,67,null];
+  const eighth = 60 / 84 / 2;
+
+  function playStep(s, t) {
+    const bar = Math.floor(s / 8) % 4, i = s % 8, c = chords[bar];
+    if (i === 0 || i === 5) c.forEach((n, k) => tone(hz(n), t + k * 0.012, i === 0 ? 1.7 : 0.7, "triangle", 0.07, bgmGain));
+    if (i === 0 || i === 3 || i === 4) tone(hz(c[0] - 12), t, 0.38, "sine", 0.22, bgmGain);
+    if (i === 0 || i === 4 || (i === 7 && bar === 3)) tone(120, t, 0.22, "sine", 0.35, bgmGain, 45);
+    if (i === 2 || i === 6) hiss(t, 0.14, 1500, 0.11, bgmGain);
+    hiss(t, 0.035, 7000, i % 2 ? 0.035 : 0.06, bgmGain);
+    const m = melody[s % 16];
+    if (m && Math.floor(s / 16) % 2 === 1) tone(hz(m), t, 0.55, "sine", 0.07, bgmGain);
+  }
+  function schedule() {
+    while (nextTime < ctx.currentTime + 0.25) {
+      playStep(step, nextTime + (step % 2 ? eighth * 0.16 : 0));
+      nextTime += eighth; step++;
+    }
+  }
+  function ramp(v, sec) {
+    const g = bgmGain.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + sec);
+  }
+
+  const fx = {
+    click: t => tone(660, t, 0.07, "triangle", 0.18, sfxGain, 880),
+    hover: t => tone(1200, t, 0.035, "sine", 0.04, sfxGain),
+    popup: t => tone(320, t, 0.16, "sine", 0.16, sfxGain, 640),
+    wrong: t => { tone(196, t, 0.22, "triangle", 0.3, sfxGain, 150); tone(147, t + 0.17, 0.34, "sine", 0.3, sfxGain, 98); },
+    right: t => [72,76,79,84].forEach((n, i) => tone(hz(n), t + i * 0.09, 0.45, "sine", 0.22, sfxGain)),
+    finish: t => {
+      [[60,64,67],[65,69,72],[67,71,74],[72,76,79,84]].forEach((c, i) =>
+        c.forEach(n => tone(hz(n), t + i * 0.34, i === 3 ? 1.6 : 0.4, "triangle", 0.13, sfxGain)));
+      hiss(t + 1.02, 0.7, 5000, 0.1, sfxGain);
+    }
+  };
+
+  return {
+    startBgm() {
+      if (!init() || timer) return !!timer;
+      nextTime = ctx.currentTime + 0.08;
+      ramp(volume, 0.6); schedule(); timer = setInterval(schedule, 60);
+      return true;
+    },
+    stopBgm() { if (!timer) return; clearInterval(timer); timer = null; ramp(0, 0.25); },
+    get playing() { return !!timer; },
+    setVolume(v) { volume = v; if (ctx && timer) ramp(v, 0.1); },
+    toggleSfx() { sfxOn = !sfxOn; return sfxOn; },
+    play(name, delay = 0) {
+      if (!sfxOn) return;
+      if (name === "hover" && (!ctx || ctx.state !== "running")) return;
+      if (init()) fx[name](ctx.currentTime + delay);
+    }
+  };
+})();
+
+/* ================= SKENARIO ================= */
+const STAGES = [
+{
+  short:"Pemicu", clock:"⏱️ 14.10 · Lini 3 Botol", face:"😤",
+  title:"Titik 1: Baca Pemicu, Jaga Ekspresi",
+  flow:"Mendengar Aktif · membaca sinyal awal",
+  scene:"Target Lini 3 masih kurang 420 karton, armada dijadwalkan muat pukul 16.00. Dimas, operator pengemasan, membanting lakban dan bergerak terburu-buru.",
+  quote:"“Iya, Kak, saya tahu lambat! Nggak usah dicek terus, nanti malah makin kacau.”",
+  signals:[
+    ["🗣️ Nada suara","Cepat dan meninggi. Ia membela diri sebelum ditanya."],
+    ["🧍 Bahasa tubuh","Rahang tegang, tidak menatap, gerakan kasar."],
+    ["📋 Konteks","Sudah dua kali ditanya soal hasil produksi dalam 30 menit."]],
+  question:"Apa respons pertamamu?",
+  options:[
+    {"text": "Dekati dengan tenang: “Dim, saya paham kamu capek. Tapi nada seperti tadi jangan diulang, ya. Sekarang cerita, apa kendalanya?”", "reply": "“Iya, maaf.” (Ia diam, tidak cerita apa-apa.)", "impact": "Dimas menangkap teguran, bukan ajakan bicara. Ia menjawab seperlunya supaya percakapan cepat selesai.", "why": "Jebakannya ada pada kata “tapi”: pengakuan di awal langsung dibatalkan oleh koreksi. Sikap bisa dibahas nanti, setelah emosinya turun (Goleman)."},
+    {"text": "Tahan ekspresi, dekati dari samping: “Dim, kelihatannya lagi berat. Saya bukan mau menyalahkan. Apa yang paling bikin repot?”", "reply": "“…Kartonnya, Kak. Sama saya dikejar terus. Pusing.”", "impact": "Nada Dimas turun. Ia mulai menyebut hambatan yang nyata karena tidak merasa dihakimi.", "why": "Kamu mengatur respons diri dulu (Goleman), menyebut apa yang terlihat tanpa memberi cap, lalu membuka ruang bicara. Ini pintu masuk Mendengar Aktif.", "ok": true},
+    {"text": "Tersenyum dan menepuk bahunya: “Tenang, Dim, saya percaya kamu pasti bisa. Tarik napas dulu, terus gas lagi, ya.”", "reply": "“Iya, Kak…” (Ia kembali bekerja dengan wajah tetap tegang.)", "impact": "Suasana tampak cair, tetapi hambatannya tidak pernah disebut. Tekanan tetap ada dan bisa meledak lagi.", "why": "Terdengar suportif, padahal kamu menyemangati tanpa mendengar. Rogers & Farson: dorongan yang terlalu cepat membuat orang berhenti bercerita."},
+    {"text": "Bicara dengan suara pelan: “Dim, sepertinya kamu lagi emosi. Istirahat lima menit dulu, biar saya yang pegang lininya.”", "reply": "“Saya nggak emosi, Kak. Kenapa saya disuruh minggir?”", "impact": "Dimas merasa dicap dan disingkirkan di depan rekan-rekannya. Ia makin defensif.", "why": "Niatnya melindungi, tetapi kamu memberi cap “emosi” dan memutuskan solusi sebelum bertanya apa yang terjadi."}
+  ]
+},
+{
+  short:"Empati", clock:"⏱️ 14.18 · Samping Lini 3", face:"😩",
+  title:"Titik 2: Empati, Bukan Simpati Larut",
+  flow:"Mendengar Aktif · merespons perasaan",
+  scene:"Setelah didekati dengan tenang, Dimas mulai bercerita. Suaranya lelah, tangannya masih terus bekerja.",
+  quote:"“Jujur saya kewalahan, Kak. Targetnya nggak masuk akal. Mau dipaksa gimana juga nggak bakal kekejar.”",
+  signals:[
+    ["💬 Kata kunci","“Kewalahan” dan “nggak bakal kekejar”: ada rasa tidak berdaya."],
+    ["🔋 Energi","Bahu turun, beberapa kali menghela napas."],
+    ["🎯 Kebutuhan","Ingin bebannya diakui dan tahu masih ada jalan."]],
+  question:"Bagaimana kamu menanggapi keluhannya?",
+  options:[
+    {"text": "“Saya ngerti banget, saya juga pernah di posisimu. Dulu saya atasi dengan atur ritme. Coba cara itu, pasti bisa.”", "reply": "“Tapi kondisinya beda, Kak.”", "impact": "Fokus berpindah ke pengalamanmu. Dimas merasa masalahnya belum didengar.", "why": "Jebakannya ada pada “saya ngerti”: kamu langsung bercerita dan memberi resep sebelum memahami situasinya."},
+    {"text": "“Wajar kamu kesal, targetnya memang berat hari ini. Saya juga merasa begitu. Kita jalani saja bareng-bareng, ya.”", "reply": "“Iya, mau gimana lagi. Memang nggak bakal kekejar.”", "impact": "Dimas merasa ditemani, tetapi makin yakin tidak ada jalan keluar. Sikap pasrah bisa menular ke lini.", "why": "Ini simpati yang larut. Perasaannya divalidasi, tetapi kamu ikut tenggelam dan tidak membantu mencari bagian yang bisa diatasi."},
+    {"text": "“Kedengarannya kamu kewalahan dan merasa waktunya nggak cukup. Bagian mana yang paling menahan kamu sekarang?”", "reply": "“Dari tadi karton sering putus, terus katanya gudang telat. Saya jadi nunggu-nunggu.”", "impact": "Dimas merasa didengar. Keluhan umum berubah menjadi hambatan spesifik yang bisa ditangani.", "why": "Kamu merefleksikan isi dan perasaan (Rogers & Farson) tanpa ikut mengeluh, lalu mengajak melihat bagian yang bisa dibantu.", "ok": true},
+    {"text": "“Saya paham ini berat. Tapi coba lihat sisi positifnya, kemarin kamu bisa capai target. Hari ini juga pasti bisa.”", "reply": "“Kemarin kan bahannya lancar, Kak.”", "impact": "Dimas merasa keluhannya dibantah dengan halus. Ia berhenti menjelaskan kendala.", "why": "Berpikir positif terlalu cepat menutup cerita. Menurut Edmondson, orang yang merasa tidak didengar akan menahan informasi penting."}
+  ]
+},
+{
+  short:"Klarifikasi", clock:"⏱️ 14.27 · Lini 3 & Area Transit", face:"🤔",
+  title:"Titik 3: Klarifikasi Tanpa Menghakimi",
+  flow:"Klarifikasi · pertanyaan terbuka",
+  scene:"Info simpang siur. Dimas bilang gudang telat mengirim karton. Sari dari bagian pengiriman bilang karton sudah dikirim, tetapi dokumen serah terimanya belum lengkap.",
+  quote:"“Saya nunggu karton, Kak! Jangan bilang saya yang salah lagi.”",
+  signals:[
+    ["📦 Lapangan","Ada dua palet di area transit dengan status TAHAN."],
+    ["📄 Dokumen","Formulir serah terima bahan belum ditandatangani lengkap."],
+    ["🛡️ Emosi","Dimas sudah bersiap membela diri."]],
+  question:"Bagaimana kamu mencari tahu penyebab hambatannya?",
+  options:[
+    {"text": "“Saya mau bantu. Kamu tadi sudah cek area transit dengan teliti, kan? Coba ingat lagi, mungkin ada yang terlewat.”", "reply": "“Sudah! Berarti Kakak anggap saya yang teledor?”", "impact": "Dimas kembali defensif. Percakapan bergeser ke soal ketelitiannya.", "why": "Nadanya halus, tetapi pertanyaannya tertutup dan mengarahkan dugaan bahwa Dimas yang lalai."},
+    {"text": "“Saya dengar dari Sari kartonnya sudah dikirim. Jadi menurutmu kenapa sampai sekarang belum kamu pakai?”", "reply": "“Jadi Kakak lebih percaya Sari?”", "impact": "Dimas merasa sudah diadili berdasarkan cerita orang lain. Fakta soal status bahan tidak keluar.", "why": "Kata “kenapa” ditambah versi pihak lain terasa seperti interogasi. Klarifikasi dimulai dari apa yang dia lihat."},
+    {"text": "“Oke, biar adil, kamu dan Sari jelaskan sekarang di sini, di depan tim, supaya jelas siapa yang benar.”", "reply": "“Ngapain di depan orang banyak, Kak?”", "impact": "Keduanya sibuk membela diri di depan tim. Anggota lain belajar bahwa masalah berarti dipermalukan.", "why": "Terlihat adil, tetapi tujuannya mencari siapa yang benar. Forum terbuka saat emosi tinggi merusak rasa aman."},
+    {"text": "“Kita cari penyebabnya, bukan siapa yang salah. Sejak karton terakhir datang, apa saja yang kamu lihat?”", "reply": "“Kartonnya ada, tapi ditandai TAHAN. Saya nggak berani ambil. Saya kira belum dikirim.”", "impact": "Akar masalah terlihat: bahan sudah tiba, tertahan karena dokumen belum lengkap. Bukan soal kecepatan Dimas.", "why": "Pertanyaan terbuka dan netral tentang urutan kejadian. Dengarkan sampai selesai, sehingga Dimas berani menyampaikan fakta.", "ok": true}
+  ]
+},
+{
+  short:"Ringkas", clock:"⏱️ 14.35 · Sebelum Kembali ke Lini", face:"🙂",
+  title:"Titik 4: Ringkas Ulang & Rasa Aman",
+  flow:"Ringkas Ulang · rasa aman psikologis",
+  scene:"Dokumen sedang diurus bersama Sari. Dimas sudah lebih tenang dan siap kembali bekerja. Masih ada waktu untuk menutup percakapan dengan benar.",
+  quote:"“Oke, Kak… jadi saya lanjut saja, nih?”",
+  signals:[
+    ["😮‍💨 Emosi","Lebih tenang, tetapi masih ragu."],
+    ["❔ Kejelasan","Belum pasti siapa mengerjakan apa."],
+    ["🤝 Kepercayaan","Menunggu apakah ia akan disalahkan nanti."]],
+  question:"Bagaimana kamu menutup percakapan?",
+  options:[
+    {"text": "“Jadi sudah jelas, ya: karton TAHAN karena dokumen, saya urus. Kamu lanjut kerja dan jangan khawatir lagi.”", "reply": "“Terus saya kerjakan yang mana dulu, Kak?”", "impact": "Dimas tahu penyebabnya, tetapi tidak tahu tugas, waktu, dan apa yang harus dilakukan kalau macet lagi.", "why": "Ini ringkasan satu arah: tanpa siapa mengerjakan apa, tanpa batas waktu, dan tanpa cek pemahaman."},
+    {"text": "“Coba kamu ulangi apa yang saya jelaskan tadi, biar saya yakin kamu sudah paham dan nggak salah lagi.”", "reply": "“…Iya, soal dokumen, Kak.” (Ia tampak gugup.)", "impact": "Dimas merasa sedang diuji. Ia akan ragu mengaku kalau masih bingung.", "why": "Cek pemahaman itu baik, tetapi di sini berubah jadi ujian, dan kata “salah lagi” menyiratkan ia bersalah."},
+    {"text": "“Saya rangkum: karton tertahan dokumen. Saya bereskan 14.45, kamu pakai stok rilis. Ada yang kurang pas?”", "reply": "“Pas, Kak. Jam 14.45 saya cek lagi. Kalau macet lagi saya langsung bilang.”", "impact": "Dimas tahu tugasnya, merasa didukung, dan berani melapor lebih awal.", "why": "Ringkas ulang memuat masalah, siapa mengerjakan apa, dan kapan, lalu mengundang koreksi. Itu menguatkan rasa aman psikologis (Edmondson).", "ok": true},
+    {"text": "“Terima kasih sudah cerita. Kamu hebat hari ini. Kalau ada apa-apa, pintu saya selalu terbuka. Semangat, ya!”", "reply": "“Sama-sama, Kak. Jadi… kartonnya gimana?”", "impact": "Suasananya hangat, tetapi tindak lanjut tidak jelas. Miskomunikasi mudah terulang.", "why": "Apresiasi itu penting, tetapi bukan ringkas ulang. Tidak ada kesepakatan yang bisa dipegang."}
+  ]
+}];
+
+/* ================= STATE & RENDER ================= */
+let S, player = { name:"" };
+const fresh = () => ({ i:0, score:0, wrong:0, stageWrong:0, first:0, solved:false, seen:0,
+                       pressure:80, empathy:30, safety:35, start:Date.now() });
+
+function show(id) {
+  ["gate","game","result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  window.scrollTo(0, 0);
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function renderHud() {
+  $("hudScore").textContent = S.score;
+  const box = $("meters"); box.textContent = "";
+  [["🔥 Tekanan Shift", S.pressure, "var(--coral)"],
+   ["📶 Sinyal Empati", S.empathy, "var(--cobalt)"],
+   ["🛡️ Rasa Aman Tim", S.safety, "var(--ok)"]].forEach(([label, v, color]) => {
+    const m = el("div","meter"), h = el("div","meter-head"), b = el("div","bar"), f = el("i");
+    h.append(el("span","",label), el("span","",v + "%"));
+    f.style.width = v + "%"; f.style.background = color; b.append(f);
+    m.append(h, b); box.append(m);
+  });
+  const steps = $("steps"); steps.textContent = "";
+  STAGES.forEach((s, k) => {
+    const done = k < S.i || (k === S.i && S.solved);
+    steps.append(el("div", "step" + (done ? " done" : k === S.i ? " now" : ""), (done ? "✅ " : (k + 1) + ". ") + s.short));
+  });
+}
+
+function renderStage() {
+  const s = STAGES[S.i];
+  S.solved = false; S.seen = 0; S.stageWrong = 0;
+  $("face").textContent = s.face;
+  $("clock").textContent = s.clock;
+  $("stageTitle").textContent = s.title;
+  $("scene").textContent = s.scene;
+  $("quote").textContent = s.quote;
+  $("flowTag").textContent = s.flow;
+  $("question").textContent = s.question;
+  $("lockNote").textContent = "🔒 Selesaikan Signal Check dulu (0/3).";
+
+  const sig = $("signals"); sig.textContent = "";
+  s.signals.forEach(([label, detail]) => {
+    const b = el("button","signal"); b.type = "button";
+    b.append(el("b","",label + " — ketuk untuk memindai"));
+    b.addEventListener("click", () => {
+      if (b.classList.contains("seen")) return;
+      Sound.play("click");
+      b.classList.add("seen"); b.textContent = "";
+      b.append(el("b","",label + ": "), el("span","",detail));
+      S.seen++;
+      if (S.seen === s.signals.length) {
+        $("lockNote").textContent = "✅ Sinyal terbaca. Pilih responsmu.";
+        document.querySelectorAll(".opt").forEach(o => { o.disabled = false; o.classList.remove("locked"); });
+      } else $("lockNote").textContent = `🔒 Selesaikan Signal Check dulu (${S.seen}/3).`;
+    });
+    sig.append(b);
+  });
+
+  const box = $("options"); box.textContent = "";
+  shuffle(s.options).forEach((o, k) => {
+    const b = el("button","opt locked"); b.type = "button"; b.disabled = true;
+    b.append(el("span","key","ABCD"[k]), el("span","",o.text));
+    b.addEventListener("click", () => choose(o, b));
+    box.append(b);
+  });
+
+  const next = $("nextBtn");
+  next.disabled = true;
+  next.textContent = "🔒 Tombol Lanjut terkunci";
+  renderHud();
+}
+
+function choose(o, btn) {
+  if (S.solved || !$("overlay").classList.contains("hidden")) return;
+  const last = S.i === STAGES.length - 1;
+  if (o.ok) {
+    S.solved = true;
+    const gain = Math.max(10, 25 - S.stageWrong * 5);
+    S.score += gain; if (!S.stageWrong) S.first++;
+    S.pressure = Math.max(10, S.pressure - 15);
+    S.empathy = Math.min(100, S.empathy + 17);
+    S.safety = Math.min(100, S.safety + 16);
+    btn.classList.add("right");
+    document.querySelectorAll(".opt").forEach(x => x.disabled = true);
+    const next = $("nextBtn");
+    next.disabled = false;
+    next.textContent = last ? "🏁 Selesaikan Misi" : "Lanjut ke Keputusan Berikutnya →";
+    $("face").textContent = "😊";
+    renderHud();
+    Sound.play("right");
+    openModal(true, `✨ Sinyal tersambung! +${gain} poin`, [
+      ["💬 Respons Dimas", o.reply],
+      ["🌱 Konsekuensi positif", o.impact],
+      ["🧠 Mengapa ini tepat", o.why],
+      ["🧭 Alur penerapan", "Mendengar Aktif → Klarifikasi → Ringkas Ulang. Tahap ini: " + STAGES[S.i].flow + "."]
+    ], next.textContent, advance);
+  } else {
+    S.wrong++; S.stageWrong++;
+    const before = { p:S.pressure, e:S.empathy, s:S.safety };
+    S.pressure = Math.min(100, S.pressure + 8);
+    S.empathy = Math.max(5, S.empathy - 6);
+    S.safety = Math.max(5, S.safety - 8);
+    btn.classList.add("wrong"); btn.disabled = true;
+    renderHud();
+    Sound.play("wrong");
+    openModal(false, "⚠️ Sinyal terputus", [
+      ["💬 Respons Dimas", o.reply],
+      ["💥 Dampak ke emosi & rasa aman tim", o.impact],
+      ["🧠 Mengapa belum tepat", o.why],
+      ["🧭 Ingat alurnya", "Mendengar Aktif → Klarifikasi → Ringkas Ulang. Tombol Lanjut tetap terkunci sampai responsmu tepat."]
+    ], "🔁 Coba Respons Lain", () => {
+      // Efek salah hanya sementara; meter pulih sebagian saat mencoba lagi
+      S.pressure = before.p + 2; S.empathy = before.e; S.safety = before.s;
+      renderHud();
+      $("lockNote").textContent = "🔁 Pilih respons lain. Baca lagi sinyalnya bila perlu.";
+      const first = document.querySelector(".opt:not(:disabled)"); if (first) first.focus();
+    });
+  }
+}
+
+let modalAction = null;
+function openModal(good, title, rows, btnText, action) {
+  $("mTitle").textContent = title;
+  $("mHead").className = "modal-head " + (good ? "lime" : "coral");
+  const body = $("mBody"); body.textContent = "";
+  rows.forEach(([h, t]) => body.append(el("h3","",h), el("p","",t)));
+  const b = $("mBtn");
+  b.textContent = btnText; b.className = "btn w-full mt-5 " + (good ? "primary" : "go");
+  modalAction = action;
+  $("overlay").classList.remove("hidden");
+  const m = $("modal"); m.scrollTop = 0;
+  Sound.play("popup", good ? 0.45 : 0.55);
+  b.focus({ preventScroll:true });
+}
+$("mBtn").addEventListener("click", () => {
+  Sound.play("click");
+  $("overlay").classList.add("hidden");
+  const a = modalAction; modalAction = null; if (a) a();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Tab" && !$("overlay").classList.contains("hidden")) { e.preventDefault(); $("mBtn").focus(); }
+});
+
+function advance() {
+  if (!S.solved) return;               // penjaga gerbang
+  if (S.i < STAGES.length - 1) {
+    S.i++; renderStage(); window.scrollTo(0, 0); $("stageTitle").focus({ preventScroll:true });
+  } else finish();
+}
+$("nextBtn").addEventListener("click", () => { Sound.play("click"); advance(); });
+
+function finish() {
+  $("certName").textContent = player.name;
+  $("stScore").textContent = S.score;
+  $("stFirst").textContent = S.first + "/4";
+  $("stRetry").textContent = S.wrong;
+  $("badge").textContent = S.score === 100 ? "🏆 Lencana: Ahli Sinyal Empati"
+    : S.score >= 80 ? "🥇 Lencana: Pembaca Denyut Lapangan" : "🌱 Lencana: Calon Pendengar Aktif";
+  const mins = Math.max(1, Math.round((Date.now() - S.start) / 60000));
+  $("certDate").textContent = "Diselesaikan " + new Date().toLocaleString("id-ID",
+    { dateStyle:"long", timeStyle:"short" }) + " · durasi ±" + mins + " menit";
+  show("result");
+  $("certTitle").focus({ preventScroll:true });
+  Sound.play("finish");
+  confetti();
+}
+function confetti() {
+  const colors = ["#c6f432","#ff6b4a","#3652ff","#8b5cf6"];
+  for (let i = 0; i < 70; i++) {
+    const c = el("i","confetti");
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % 4];
+    c.style.animationDuration = 2 + Math.random() * 2 + "s";
+    c.style.animationDelay = Math.random() + "s";
+    document.body.append(c);
+    setTimeout(() => c.remove(), 5500);
+  }
+}
+
+/* ================= GERBANG & KONTROL ================= */
+const cleanName = () => $("nama").value.trim().replace(/\s+/g, " ");
+const validName = v => (v.match(/\p{L}/gu) || []).length >= 2;
+
+function validate() {
+  const n = cleanName(), ok = validName(n);
+  $("namaHint").classList.toggle("err", !!n && !ok);
+  $("startBtn").disabled = !ok;
+  return ok;
+}
+$("nama").addEventListener("input", validate);
+
+function syncBgm() {
+  const on = Sound.playing, b = $("bgmBtn");
+  b.textContent = on ? "🎵 Musik: AKTIF" : "🎵 Musik: MATI";
+  b.setAttribute("aria-pressed", on);
+  b.classList.toggle("go", on); b.classList.toggle("off", !on);
+}
+function startGame() {
+  S = fresh(); show("game"); renderStage(); $("stageTitle").focus({ preventScroll:true });
+}
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!validate()) return;
+  player = { name:cleanName() };
+  $("hudName").textContent = player.name;
+  $("who").classList.remove("hidden");
+  Sound.setVolume($("vol").value / 100);
+  Sound.startBgm(); syncBgm(); Sound.play("click");
+  startGame();
+});
+$("bgmBtn").addEventListener("click", () => {
+  Sound.playing ? Sound.stopBgm() : Sound.startBgm();
+  syncBgm(); Sound.play("click");
+});
+$("vol").addEventListener("input", e => Sound.setVolume(e.target.value / 100));
+$("sfxBtn").addEventListener("click", () => {
+  const on = Sound.toggleSfx(), b = $("sfxBtn");
+  b.textContent = on ? "🔊 Efek Suara: AKTIF" : "🔇 Efek Suara: MATI";
+  b.setAttribute("aria-pressed", on);
+  b.classList.toggle("go", on); b.classList.toggle("off", !on);
+  Sound.play("click");
+});
+$("printBtn").addEventListener("click", () => { Sound.play("click"); window.print(); });
+$("replayBtn").addEventListener("click", () => { Sound.play("click"); startGame(); });
+$("newUserBtn").addEventListener("click", () => {
+  Sound.play("click");
+  $("loginForm").reset(); validate();
+  $("who").classList.add("hidden");
+  show("gate"); $("nama").focus();
+});
+
+let lastHover = null;
+document.addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse") return;
+  const b = e.target.closest("button:not(:disabled)");
+  if (b && b !== lastHover) Sound.play("hover");
+  lastHover = b;
+});
+</script>
+</body>
+</html>
